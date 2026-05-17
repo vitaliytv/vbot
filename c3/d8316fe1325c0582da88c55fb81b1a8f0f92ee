@@ -1,0 +1,27 @@
+.dockerignore
+  s_a9396a8807840c::t_d6b8eba3a5a6d9 1-4,7-8
+package.json
+  s_a9396a8807840c::t_a40ae8214e927d 2,4,6,8,10-11,14
+  h_74546f1f1ded3e 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.8",
+  "base_commit_sha": "c3d8316fe1325c0582da88c55fb81b1a8f0f92ee",
+  "prompts": {},
+  "humans": {
+    "h_74546f1f1ded3e": {
+      "author": "vitaliytv <v@nitra.ai>"
+    }
+  },
+  "sessions": {
+    "s_a9396a8807840c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a15fd796-c870-4831-87ee-4f44442d9a92",
+        "model": "claude-opus-4-7"
+      },
+      "human_author": "vitaliytv <v@nitra.ai>"
+    }
+  }
+}
