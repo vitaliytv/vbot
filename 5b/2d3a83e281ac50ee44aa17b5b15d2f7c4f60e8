@@ -1,0 +1,87 @@
+bot/services/tts.js
+  s_51aa9e4d7a113e::t_4cfaafdd975d33 10-12,23-24,47-48,77-78,107-109,114-125,128,132,137-152
+  s_51aa9e4d7a113e::t_11bef0c5c05b3e 79
+  s_51aa9e4d7a113e::t_44aff74036a90f 1,4,51
+  s_51aa9e4d7a113e::t_cff9cdaeda269c 90-91
+  s_51aa9e4d7a113e::t_e5542fa90fa965 133-134
+  s_5cdedd095c611f::t_87d8ae9e091990 18
+  s_51aa9e4d7a113e::t_89ead8fac6c095 85
+  s_51aa9e4d7a113e::t_b5b5b1a97ec6d2 135
+  s_51aa9e4d7a113e::t_76dae1c4b2b1da 2
+  s_51aa9e4d7a113e::t_9296997d687f3e 14
+  s_51aa9e4d7a113e::t_aaae85eaa0d99c 92
+  s_51aa9e4d7a113e::t_7e672de3230339 129-130
+.n-cursor.json
+  s_51aa9e4d7a113e::t_b5b5b1a97ec6d2 3-4
+bot/index.js
+  s_51aa9e4d7a113e::t_a4dbad4c060166 19-21,29,32-33,38,40-43,52,59,65-85,87-91,114,116,135-144,146-161,174,182-183,186,191,195-196,198,208
+  s_5cdedd095c611f::t_87d8ae9e091990 8,48-50,53,96,181
+  s_51aa9e4d7a113e::t_37ffb6cacb9b57 14
+  s_51aa9e4d7a113e::t_44aff74036a90f 3,6,56,184-185,206-207
+  s_51aa9e4d7a113e::t_a25772443b4675 17,60,86
+  s_51aa9e4d7a113e::t_b7671a080f5e26 145
+  s_51aa9e4d7a113e::t_e66d12aa8fe9e9 187-189
+  s_51aa9e4d7a113e::t_a751bdcb47f0a2 27-28,30,37,39
+  s_51aa9e4d7a113e::t_e0e90ce22da70b 197
+  s_51aa9e4d7a113e::t_3f1ccb12b1c1d6 4
+user.MD
+  s_51aa9e4d7a113e::t_99ef96306f9a2c 19
+  s_51aa9e4d7a113e::t_a5f11605551dc5 10
+bot/services/subtitles.js
+  s_51aa9e4d7a113e::t_44aff74036a90f 25,42
+  s_51aa9e4d7a113e::t_856eea8f5a38e5 36
+  s_51aa9e4d7a113e::t_ade34a9565c5ef 5-9
+  s_51aa9e4d7a113e::t_c20cad4f8f815b 14-16,34-35,49-50
+  s_51aa9e4d7a113e::t_e30faec3a89fd0 54
+  s_5cdedd095c611f::t_87d8ae9e091990 3,13,29
+readme.MD
+  s_5cdedd095c611f::t_9c7e117a10dee7 1,3,10,51-53
+knip.json
+  s_51aa9e4d7a113e::t_9fb0ba9676db86 20
+bot/package.json
+  s_5cdedd095c611f::t_87d8ae9e091990 4
+.cspell.json
+  s_51aa9e4d7a113e::t_1e31872054764f 14,17-27
+  s_51aa9e4d7a113e::t_d1ad8b7761bcdd 15-16
+docs/adr/20260517-071722-початкова-конфігурація-інструментів-монорепо-vbot.md
+  s_51aa9e4d7a113e::t_3b36c277ee9891 12
+.v8rignore
+  s_51aa9e4d7a113e::t_33927feb2fd0d2 4
+bot/services/storage.js
+  s_51aa9e4d7a113e::t_0e82b5f249d19e 87
+  s_51aa9e4d7a113e::t_87529e2ccd2325 12-14,20-23,36-39,47-50,75,83-84
+  s_51aa9e4d7a113e::t_d9b85736d54856 2,6,8-10
+  s_51aa9e4d7a113e::t_44aff74036a90f 1,4,31
+  s_51aa9e4d7a113e::t_cff9cdaeda269c 62
+  s_51aa9e4d7a113e::t_f0af41b3e2a4c0 54
+  s_51aa9e4d7a113e::t_b5b5b1a97ec6d2 64-67
+bot/services/translate.js
+  s_51aa9e4d7a113e::t_44aff74036a90f 55
+  s_5cdedd095c611f::t_87d8ae9e091990 2,13,31,49,53,57
+  s_51aa9e4d7a113e::t_abb89a1256dc72 14-15,44,50-51
+  s_51aa9e4d7a113e::t_0193508cb5c7e0 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.8",
+  "base_commit_sha": "5b2d3a83e281ac50ee44aa17b5b15d2f7c4f60e8",
+  "prompts": {},
+  "sessions": {
+    "s_51aa9e4d7a113e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0de8de7a-363e-47de-a745-366e109f3c9a",
+        "model": "claude-opus-4-7"
+      },
+      "human_author": "vitaliytv <v@nitra.ai>"
+    },
+    "s_5cdedd095c611f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019e340b-7b2e-7352-9cb0-c708de52b138",
+        "model": "gpt-5.5"
+      },
+      "human_author": "vitaliytv <v@nitra.ai>"
+    }
+  }
+}
