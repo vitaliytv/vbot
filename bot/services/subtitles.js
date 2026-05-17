@@ -1,6 +1,6 @@
-import { getSubtitles, getVideoDetails } from "youtube-caption-extractor";
+import { getSubtitles, getVideoDetails } from 'youtube-caption-extractor'
 
-const LANG_PRIORITY = ["ru", "en"];
+const LANG_PRIORITY = ['ru', 'en']
 
 /**
  * Витягує субтитри з YouTube відео.
@@ -11,15 +11,15 @@ const LANG_PRIORITY = ["ru", "en"];
 export async function fetchSubtitles(videoId) {
   for (const lang of LANG_PRIORITY) {
     try {
-      const subtitles = await getSubtitles({ videoID: videoId, lang });
+      const subtitles = await getSubtitles({ videoID: videoId, lang })
       if (subtitles && subtitles.length > 0) {
-        return { subtitles, lang };
+        return { subtitles, lang }
       }
     } catch (_) {
-      continue;
+      continue
     }
   }
-  throw new Error("Не вдалося отримати субтитри для цього відео (спробували ru, en).");
+  throw new Error('Не вдалося отримати субтитри для цього відео (спробували ru, en).')
 }
 
 /**
@@ -28,12 +28,12 @@ export async function fetchSubtitles(videoId) {
  * @param {string} [lang='en']
  * @returns {Promise<string>}
  */
-export async function getVideoTitle(videoId, lang = "en") {
+export async function getVideoTitle(videoId, lang = 'en') {
   try {
-    const details = await getVideoDetails({ videoID: videoId, lang });
-    return (details?.title || "").trim() || `Video ${videoId}`;
+    const details = await getVideoDetails({ videoID: videoId, lang })
+    return (details?.title || '').trim() || `Video ${videoId}`
   } catch (_) {
-    return `Video ${videoId}`;
+    return `Video ${videoId}`
   }
 }
 
@@ -43,15 +43,15 @@ export async function getVideoTitle(videoId, lang = "en") {
  * @returns {string|null}
  */
 export function extractVideoId(url) {
-  const trimmed = (url || "").trim();
+  const trimmed = (url || '').trim()
   const patterns = [
     /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
     /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-  ];
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+  ]
   for (const re of patterns) {
-    const m = trimmed.match(re);
-    if (m) return m[1];
+    const m = trimmed.match(re)
+    if (m) return m[1]
   }
-  return null;
+  return null
 }

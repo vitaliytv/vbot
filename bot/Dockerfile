@@ -1,15 +1,28 @@
-FROM oven/bun:1-alpine
-
-RUN apk add --no-cache ffmpeg
+FROM mirror.gcr.io/oven/bun:alpine AS build-env
 
 WORKDIR /app
 
-COPY package.json bun.lockb* ./
-COPY apps/bot/package.json ./apps/bot/package.json
-RUN bun install --frozen-lockfile --production
-
-COPY apps/bot ./apps/bot
-
 ENV NODE_ENV=production
-WORKDIR /app/apps/bot
-CMD ["bun", "run", "index.js"]
+
+COPY package.json ./
+
+RUN bun install --production
+
+COPY ./services ./services
+COPY ./index.js ./index.js
+
+RUN bun build --compile --outfile app ./index.js
+
+FROM mirror.gcr.io/library/alpine:latest
+
+RUN apk add --no-cache libstdc++ libgcc tzdata ffmpeg
+
+RUN addgroup -g 1000 app && adduser -D -u 1000 -G app app
+
+WORKDIR /app
+
+COPY --from=build-env --chown=app:app /app/app ./app
+
+USER app
+
+CMD ["./app"]

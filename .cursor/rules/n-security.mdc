@@ -1,0 +1,77 @@
+---
+description: Локальний та CI-секюріті-лінт через gitleaks — скрипт `lint-security`, `.gitleaks.toml`, інтеграція в агрегований `lint`
+globs: "**/.gitleaks.toml,**/package.json,**/.github/workflows/**/*.yml"
+alwaysApply: false
+version: '1.1'
+---
+
+[gitleaks](https://github.com/gitleaks/gitleaks) — глобальний CLI (як `shellcheck`, `conftest`); **не** додавай до `dependencies`/`devDependencies`.
+
+## Канон `package.json#scripts`
+
+```json title="package.json"
+{
+  "scripts": {
+    "lint-security": "gitleaks detect --no-banner",
+    "lint": "bun run lint-rego && bun run lint-js && bun run lint-text && bun run lint-security && oxfmt ."
+  }
+}
+```
+
+- `gitleaks detect` — сканує робоче дерево (uncommitted + tracked); швидше і безпечніше для частого `bun run lint`, ніж `gitleaks git`.
+- `--no-banner` — прибирає ASCII-арт (CI-friendly).
+- Позиція в `lint`: за конвенцією після інших `lint-*` і перед `oxfmt`.
+
+## `.gitleaks.toml` (рекомендована основа)
+
+```toml title=".gitleaks.toml"
+title = "Project gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Файли й шляхи, які навмисно містять test-фікстури з паттернами секретів."
+paths = [
+  '''(^|/)node_modules(/|$)''',
+  '''(^|/)\.git(/|$)''',
+  '''(^|/)dist(/|$)''',
+  '''(^|/)build(/|$)''',
+  '''.*\.lock$''',
+  '''.*fixtures?/.*'''
+]
+```
+
+`useDefault = true` — НЕ перетирай дефолтний `rules`-масив; реальні винятки лише через `[allowlist]`.
+
+## GitHub Actions (опційно)
+
+Окремий workflow не обовʼязковий — `lint-security` уже виконується через агрегований `lint`. Для fast-feedback окремо:
+
+```yaml title=".github/workflows/lint-security.yml"
+name: Lint Security
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: ${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+```
+
+Для повного скану git-історії потрібен `fetch-depth: 0`.
