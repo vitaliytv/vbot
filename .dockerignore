@@ -1,8 +1,8 @@
-node_modules
-tmp
-data
-.env
+**/node_modules
+**/tmp
+**/data
+**/.env
 .git
 *.md
-*.wav
-*.log
+**/*.wav
+**/*.log
