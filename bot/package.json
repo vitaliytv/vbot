@@ -1,7 +1,7 @@
 {
   "name": "bot",
   "version": "1.0.0",
-  "description": "Telegram bot: YouTube subs -> Russian TTS audio via Qwen3-TTS",
+  "description": "Telegram bot: YouTube subs -> Ukrainian TTS audio via Qwen3-TTS",
   "type": "module",
   "main": "index.js",
   "scripts": {

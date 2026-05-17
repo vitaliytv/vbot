@@ -1,59 +1,99 @@
 import { checkEnv, env } from '@nitra/check-env'
 import { Bot, InputFile, InlineKeyboard } from 'grammy'
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import { fetchSubtitles, extractVideoId, getVideoTitle } from './services/subtitles.js'
-import { translateManyToRussian } from './services/translate.js'
+import { translateManyToUkrainian } from './services/translate.js'
 import { textToSpeechFile } from './services/tts.js'
 import { saveVideo, listVideos, getAudioPath } from './services/storage.js'
 
 checkEnv(['BOT_TOKEN'])
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = dirname(fileURLToPath(import.meta.url))
 
 const bot = new Bot(env.BOT_TOKEN)
-const tmpDir = path.join(__dirname, 'tmp')
+const tmpDir = join(__dirname, 'tmp')
 
+/**
+ * Створює тимчасовий каталог, якщо його ще немає.
+ */
 function ensureTmpDir() {
   if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true })
 }
 
 /**
- * Повний пайплайн: YouTube URL -> субтитри -> переклад на RU (якщо потрібно) -> TTS -> шлях до WAV.
- * @param {string} videoId
- * @param {(text: string) => Promise<void>} [onStatus] - оновлення статусу в чаті
+ * Викликає onStatus, якщо обробник переданий, інакше тихо повертає виконаний promise.
+ * @param {((text: string) => Promise<void>) | undefined} onStatus опційна функція оновлення статусу
+ * @param {string} text повідомлення
+ * @returns {Promise<void>} результат виклику onStatus або виконаний promise
+ */
+async function reportStatus(onStatus, text) {
+  if (onStatus) await onStatus(text)
+}
+
+/**
+ * Повний конвеєр: YouTube URL -> субтитри -> переклад на UK (якщо потрібно) -> TTS -> шлях до WAV.
+ * @param {string} videoId YouTube video id
+ * @param {(text: string) => Promise<void>} [onStatus] функція для оновлення статусу в чаті
+ * @returns {Promise<string>} шлях до згенерованого WAV
  */
 async function processYouTubeUrl(videoId, onStatus) {
-  const noop = async () => {}
-  const update = onStatus || noop
-
-  await update('Отримую субтитри…')
+  await reportStatus(onStatus, 'Отримую субтитри…')
   const { subtitles, lang } = await fetchSubtitles(videoId)
   const texts = subtitles.map(s => (s.text || '').trim()).filter(Boolean)
   if (texts.length === 0) throw new Error('Немає тексту в субтитрах.')
 
-  let russianTexts
-  if (lang === 'ru') {
-    russianTexts = texts
+  let ukrainianTexts
+  if (lang === 'uk') {
+    ukrainianTexts = texts
   } else {
-    await update('Перекладаю на російську…')
-    russianTexts = await translateManyToRussian(texts)
+    await reportStatus(onStatus, 'Перекладаю на українську…')
+    ukrainianTexts = await translateManyToUkrainian(texts)
   }
 
-  const fullText = russianTexts.join(' ').replace(/\s+/g, ' ').trim()
+  const fullText = ukrainianTexts.join(' ').replaceAll(/\s+/g, ' ').trim()
   if (!fullText) throw new Error('Після перекладу немає тексту.')
 
-  await update('Генерую озвучку (Qwen3-TTS)…')
-  const outPath = path.join(tmpDir, `tts_${videoId}_${Date.now()}.wav`)
+  await reportStatus(onStatus, 'Генерую озвучку (Qwen3-TTS)…')
+  const outPath = join(tmpDir, `tts_${videoId}_${Date.now()}.wav`)
   await textToSpeechFile(fullText, outPath)
   return outPath
 }
 
+/**
+ * Безпечно видаляє файл — помилки cleanup ігноруються.
+ * @param {string} filePath шлях до файлу
+ */
+function safeUnlink(filePath) {
+  try {
+    fs.unlinkSync(filePath)
+  } catch {
+    // cleanup-only — помилки видалення тимчасового файлу неважливі
+  }
+}
+
+/**
+ * Прибирає старі tts_*.wav з тимчасового каталогу (старші за maxAgeMs).
+ * @param {number} maxAgeMs вік у мілісекундах
+ */
+function cleanupOldTtsFiles(maxAgeMs) {
+  try {
+    const dir = fs.readdirSync(tmpDir)
+    for (const f of dir) {
+      if (!f.startsWith('tts_') || !f.endsWith('.wav')) continue
+      const p = join(tmpDir, f)
+      if (Date.now() - fs.statSync(p).mtimeMs > maxAgeMs) safeUnlink(p)
+    }
+  } catch {
+    // якщо tmpDir недоступний — пропускаємо cleanup, він спрацює наступного разу
+  }
+}
+
 bot.command('start', ctx => {
   ctx.reply(
-    'Привіт. Надішли посилання на YouTube відео — я витягну субтитри, перекладу їх на російську (якщо потрібно) і надішлю озвучений аудіофайл російською (Qwen3-TTS). Раніше оброблені відео зберігаються; команда /list — список відео з кнопками для отримання аудіо.'
+    'Привіт. Надішли посилання на YouTube відео — я витягну субтитри, перекладу їх на українську (якщо потрібно) і надішлю озвучений аудіофайл українською (Qwen3-TTS). Раніше оброблені відео зберігаються; команда /list — список відео з кнопками для отримання аудіо.'
   )
 })
 
@@ -71,9 +111,9 @@ bot.command('list', async ctx => {
     lines.join('\n\n') +
     (videos.length > maxShow ? `\n\n… і ще ${videos.length - maxShow}` : '')
   const keyboard = new InlineKeyboard()
-  slice.forEach((v, i) => {
+  for (const [i, v] of slice.entries()) {
     keyboard.text(`🎵 Аудіо ${i + 1}`, `audio:${v.videoId}`).row()
-  })
+  }
   await ctx.reply(text.slice(0, 4096), { reply_markup: keyboard, parse_mode: undefined })
 })
 
@@ -92,6 +132,33 @@ bot.on('callback_query:data', async ctx => {
   await ctx.replyWithAudio(new InputFile(audioPath, 'audio.wav'), { title })
 })
 
+/**
+ * Безпечно намагається оновити текст статусного повідомлення.
+ * @param {import('grammy').Context} ctx grammy-контекст
+ * @param {number} messageId id повідомлення, яке редагуємо
+ * @param {string} text новий текст
+ */
+async function tryEditStatus(ctx, messageId, text) {
+  try {
+    await ctx.api.editMessageText(ctx.chat.id, messageId, text)
+  } catch {
+    // редагування може падати (повідомлення видалене, rate-limit) — статус не критичний
+  }
+}
+
+/**
+ * Безпечно видаляє повідомлення статусу (best-effort).
+ * @param {import('grammy').Context} ctx grammy-контекст
+ * @param {number} messageId id повідомлення
+ */
+async function tryDeleteMessage(ctx, messageId) {
+  try {
+    await ctx.api.deleteMessage(ctx.chat.id, messageId)
+  } catch {
+    // повідомлення вже могло бути видалене — ігноруємо
+  }
+}
+
 bot.on('message:text', async ctx => {
   const text = ctx.message.text.trim()
   const videoId = extractVideoId(text)
@@ -104,41 +171,31 @@ bot.on('message:text', async ctx => {
   }
 
   const statusMsg = await ctx.reply('Обробляю відео…')
-  const editStatus = async text => {
-    try {
-      await ctx.api.editMessageText(ctx.chat.id, statusMsg.message_id, text)
-    } catch (_) {}
-  }
+  const editStatus = newText => tryEditStatus(ctx, statusMsg.message_id, newText)
 
   try {
     const outPath = await processYouTubeUrl(videoId, editStatus)
     const title = await getVideoTitle(videoId)
     saveVideo(videoId, outPath, { title })
     const audio = new InputFile(outPath, 'audio.wav')
-    await ctx.replyWithAudio(audio, { title: title || 'Озвучка субтитрів (російською)' })
-    try {
-      fs.unlinkSync(outPath)
-    } catch (_) {}
-    try {
-      await ctx.api.deleteMessage(ctx.chat.id, statusMsg.message_id)
-    } catch (_) {}
-  } catch (err) {
-    const msg = err?.message || String(err)
-    await ctx.api.editMessageText(ctx.chat.id, statusMsg.message_id, `Помилка: ${msg}`).catch(() => {})
-    await ctx.reply(`Помилка: ${msg}`).catch(() => {})
+    await ctx.replyWithAudio(audio, { title: title || 'Озвучка субтитрів (українською)' })
+    safeUnlink(outPath)
+    await tryDeleteMessage(ctx, statusMsg.message_id)
+  } catch (error) {
+    const msg = error?.message || String(error)
+    await tryEditStatus(ctx, statusMsg.message_id, `Помилка: ${msg}`)
+    await ctx.reply(`Помилка: ${msg}`).catch(error => {
+      console.error('Не вдалося надіслати повідомлення про помилку:', error)
+    })
   } finally {
-    try {
-      const dir = fs.readdirSync(tmpDir)
-      for (const f of dir) {
-        if (f.startsWith('tts_') && f.endsWith('.wav')) {
-          const p = path.join(tmpDir, f)
-          if (Date.now() - fs.statSync(p).mtimeMs > 60000) fs.unlinkSync(p)
-        }
-      }
-    } catch (_) {}
+    cleanupOldTtsFiles(60_000)
   }
 })
 
+/**
+ * Точка входу — піднімає бота.
+ * @returns {Promise<void>} promise, що виконується при коректному завершенні bot.start
+ */
 async function main() {
   ensureTmpDir()
   await bot.start({
@@ -146,7 +203,7 @@ async function main() {
   })
 }
 
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
+main().catch(error => {
+  console.error(error)
+  process.exitCode = 1
 })

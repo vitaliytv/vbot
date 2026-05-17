@@ -1,25 +1,27 @@
-import fs from 'fs'
+import fs from 'node:fs'
+import { dirname, join } from 'node:path'
 import { env } from 'node:process'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import ffmpeg from 'fluent-ffmpeg'
 
 try {
   const { default: ffmpegStatic } = await import('ffmpeg-static')
   if (ffmpegStatic) ffmpeg.setFfmpegPath(ffmpegStatic)
-} catch (_) {}
+} catch {
+  // ffmpeg-static опційний — fluent-ffmpeg підхопить системний ffmpeg із PATH
+}
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = dirname(fileURLToPath(import.meta.url))
 
 const TTS_API_URL = env.TTS_API_URL || 'http://localhost:8091/v1/audio/speech'
 const TTS_VOICE = env.TTS_VOICE || 'vivian'
-const TTS_LANGUAGE = 'Russian'
+const TTS_LANGUAGE = 'Ukrainian'
 const MAX_CHARS_PER_REQUEST = 800
 
 /**
  * Один запит до Qwen3-TTS: текст -> WAV buffer.
- * @param {string} text
- * @returns {Promise<Buffer>}
+ * @param {string} text вхідний текст для синтезу мовлення
+ * @returns {Promise<Buffer>} WAV-байти відповіді
  */
 async function synthesizeChunk(text) {
   const res = await fetch(TTS_API_URL, {
@@ -42,15 +44,16 @@ async function synthesizeChunk(text) {
 
 /**
  * Розбиває текст на частини по ~MAX_CHARS_PER_REQUEST (по реченнях де можливо).
+ * @param {string} fullText повний текст для подальшого озвучення
+ * @returns {string[]} масив фрагментів тексту
  */
 function splitTextForTTS(fullText) {
-  const trimmed = fullText.replace(/\s+/g, ' ').trim()
+  const trimmed = fullText.replaceAll(/\s+/g, ' ').trim()
   if (!trimmed) return []
   if (trimmed.length <= MAX_CHARS_PER_REQUEST) return [trimmed]
 
   const chunks = []
   let rest = trimmed
-  const sentenceEnd = /[.!?]\s+/g
 
   while (rest.length > 0) {
     if (rest.length <= MAX_CHARS_PER_REQUEST) {
@@ -71,21 +74,22 @@ function splitTextForTTS(fullText) {
 
 /**
  * Генерує TTS для всього тексту (можливо кілька запитів) і зливає в один WAV.
- * @param {string} text - текст російською
- * @param {string} outputPath - шлях до вихідного WAV
+ * @param {string} text текст українською
+ * @param {string} outputPath шлях до вихідного WAV
+ * @returns {Promise<void>} promise, що виконується після запису outputPath
  */
 export async function textToSpeechFile(text, outputPath) {
   const chunks = splitTextForTTS(text)
   if (chunks.length === 0) throw new Error('Немає тексту для озвучення.')
 
-  const tempDir = path.join(__dirname, '..', 'tmp')
+  const tempDir = join(__dirname, '..', 'tmp')
   if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true })
 
   const wavPaths = []
   try {
-    for (let i = 0; i < chunks.length; i++) {
-      const buf = await synthesizeChunk(chunks[i])
-      const p = path.join(tempDir, `part_${i}.wav`)
+    for (const [i, chunk] of chunks.entries()) {
+      const buf = await synthesizeChunk(chunk)
+      const p = join(tempDir, `part_${i}.wav`)
       fs.writeFileSync(p, buf)
       wavPaths.push(p)
     }
@@ -100,38 +104,50 @@ export async function textToSpeechFile(text, outputPath) {
     for (const p of wavPaths) {
       try {
         fs.unlinkSync(p)
-      } catch (_) {}
+      } catch {
+        // частковий cleanup — ігноруємо помилки видалення тимчасових файлів
+      }
     }
   }
 }
 
 /**
- * Зливає кілька WAV файлів в один (concat demuxer).
- * @param {string[]} wavPaths
- * @param {string} outputPath
+ * Безпечно видаляє файл, ігноруючи помилки (для cleanup-шляхів).
+ * @param {string} filePath шлях до файлу
  */
-function mergeWavFiles(wavPaths, outputPath) {
-  const listPath = path.join(path.dirname(outputPath), 'concat_list.txt')
-  const listContent = wavPaths.map(p => `file '${p.replace(/'/g, "'\\''")}'`).join('\n')
+function safeUnlink(filePath) {
+  try {
+    fs.unlinkSync(filePath)
+  } catch {
+    // cleanup-only — помилки видалення тимчасового файлу неважливі
+  }
+}
+
+/**
+ * Зливає кілька WAV файлів в один (concat demuxer).
+ * @param {string[]} wavPaths шляхи до вхідних WAV-файлів
+ * @param {string} outputPath шлях до підсумкового WAV
+ * @returns {Promise<void>} promise, що виконується після запису outputPath
+ */
+async function mergeWavFiles(wavPaths, outputPath) {
+  const listPath = join(dirname(outputPath), 'concat_list.txt')
+  const escapedQuote = String.raw`'\''`
+  const listContent = wavPaths.map(p => `file '${p.replaceAll("'", escapedQuote)}'`).join('\n')
   fs.writeFileSync(listPath, listContent, 'utf8')
-  return new Promise((resolve, reject) => {
-    ffmpeg()
-      .input(listPath)
-      .inputOptions(['-f', 'concat', '-safe', '0'])
-      .outputOptions(['-c', 'copy'])
-      .output(outputPath)
-      .on('end', () => {
-        try {
-          fs.unlinkSync(listPath)
-        } catch (_) {}
-        resolve()
-      })
-      .on('error', err => {
-        try {
-          fs.unlinkSync(listPath)
-        } catch (_) {}
-        reject(err)
-      })
-      .run()
-  })
+  const { promise, resolve, reject } = Promise.withResolvers()
+  ffmpeg()
+    .input(listPath)
+    .inputOptions(['-f', 'concat', '-safe', '0'])
+    .outputOptions(['-c', 'copy'])
+    .output(outputPath)
+    .on('end', () => {
+      safeUnlink(listPath)
+      resolve()
+    })
+    .on('error', err => {
+      safeUnlink(listPath)
+      reject(err)
+    })
+    .run()
+  await promise
 }

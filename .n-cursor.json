@@ -1,23 +1,5 @@
 {
   "$schema": "https://unpkg.com/@nitra/cursor/schemas/n-cursor.json",
-  "rules": [
-    "adr",
-    "bun",
-    "changelog",
-    "docker",
-    "ga",
-    "image-compress",
-    "js-lint",
-    "js-run",
-    "security",
-    "text"
-  ],
-  "skills": [
-    "adr-normalize",
-    "fix",
-    "lint",
-    "llm-patch",
-    "publish-telegram",
-    "taze"
-  ]
+  "rules": ["adr", "bun", "changelog", "docker", "ga", "image-compress", "js-lint", "js-run", "security", "text"],
+  "skills": ["adr-normalize", "fix", "lint", "llm-patch", "publish-telegram", "taze"]
 }

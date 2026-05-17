@@ -11,5 +11,18 @@
     "**/k8s/**/*.yaml"
   ],
   "import": ["@nitra/cspell-dict/cspell-ext.json"],
-  "words": []
+  "words": [
+    "adduser",
+    "addgroup",
+    "bunfig",
+    "demuxer",
+    "Qwen",
+    "taze",
+    "vbot",
+    "worktrees",
+    "youtu",
+    "батчу",
+    "промпта",
+    "чанків"
+  ]
 }

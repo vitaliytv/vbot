@@ -1,5 +1,5 @@
 /**
- * Переклад тексту на російську через Gemini (gemini-2.5-flash-lite) у LiteLLM.
+ * Переклад тексту на українську через Gemini (gemini-2.5-flash-lite) у LiteLLM.
  * Використовує LITELLM_BASE_URL (за замовчуванням https://llm.7n.ai) та модель gemini/gemini-2.5-flash-lite.
  */
 
@@ -10,11 +10,11 @@ const MODEL = env.LITELLM_TRANSLATE_MODEL || 'gemini/gemini-2.5-flash-lite'
 const API_KEY = env.LITELLM_API_KEY || ''
 
 /**
- * Перекладає текст на російську через LiteLLM (Gemini).
- * @param {string} text
- * @returns {Promise<string>}
+ * Перекладає текст на українську через LiteLLM (Gemini).
+ * @param {string} text вихідний текст
+ * @returns {Promise<string>} переклад українською
  */
-export async function translateToRussian(text) {
+async function translateToUkrainian(text) {
   if (!text || !String(text).trim()) return ''
   const res = await fetch(`${BASE_URL}/v1/chat/completions`, {
     method: 'POST',
@@ -28,7 +28,7 @@ export async function translateToRussian(text) {
         {
           role: 'system',
           content:
-            'Translate the following text to Russian. Output only the translation, nothing else. Preserve meaning and tone.'
+            'Translate the following text to Ukrainian. Output only the translation, nothing else. Preserve meaning and tone.'
         },
         { role: 'user', content: String(text).trim() }
       ],
@@ -41,20 +41,20 @@ export async function translateToRussian(text) {
   }
   const data = await res.json()
   const content = data?.choices?.[0]?.message?.content
-  if (content == null) throw new Error('Переклад (LiteLLM): порожня відповідь')
+  if (content === null || content === undefined) throw new Error('Переклад (LiteLLM): порожня відповідь')
   return String(content).trim()
 }
 
 /**
- * Перекладає масив рядків на російську (обʼєднує в один текст, один виклик Gemini).
- * @param {string[]} texts
- * @returns {Promise<string[]>}
+ * Перекладає масив рядків на українську (обʼєднує в один текст, один виклик Gemini).
+ * @param {string[]} texts масив рядків для перекладу
+ * @returns {Promise<string[]>} масив з перекладами (за поточної логіки — один обʼєднаний переклад)
  */
-export async function translateManyToRussian(texts) {
+export async function translateManyToUkrainian(texts) {
   if (!texts.length) return []
-  const joined = texts.join(' ').replace(/\s+/g, ' ').trim()
+  const joined = texts.join(' ').replaceAll(/\s+/g, ' ').trim()
   if (!joined) return texts.map(() => '')
-  const translated = await translateToRussian(joined)
+  const translated = await translateToUkrainian(joined)
   if (!translated) return texts.map(() => '')
   return [translated]
 }
